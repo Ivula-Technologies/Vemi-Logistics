@@ -31,7 +31,7 @@ Beachhead: **Mombasa ⇄ Nairobi ⇄ Western Kenya/Kampala**, general cargo on 1
 12. **Email notifications** (Resend) and optional **SMS** (Africa's Talking) for new bids, booking, payment, delivery, and the driver's trip link.
 13. `/api/health` for UptimeRobot, daily cron for auto-confirm and expiring old loads.
 
-**Not in MVP (phase 2+):** fuel advance to carriers at loading, automated M-Pesa B2C payouts, PayPal/Stripe for USD shippers, Uganda/Tanzania/Rwanda mobile money (MTN MoMo, Airtel), phone-number OTP login, customs/transit documents (KRA RECTS seal, T1, bond), multi-drop loads, part loads (LTL), backhaul suggestions, credit terms for big shippers, native Android app (Play Store TWA wrapper, same as our other apps), Swahili UI.
+**Not in MVP (phase 2+):** fuel advance to carriers at loading, automated M-Pesa B2C payouts, PayPal/Stripe for USD shippers, Uganda/Tanzania/Rwanda mobile money (MTN MoMo, Airtel; built: see section 4), phone-number OTP login, customs/transit documents (KRA RECTS seal, T1, bond), multi-drop loads, part loads (LTL), backhaul suggestions, credit terms for big shippers, native Android app (Play Store TWA wrapper, same as our other apps), Swahili UI.
 
 ## 3. Money: pricing and commission
 
@@ -51,6 +51,7 @@ Beachhead: **Mombasa ⇄ Nairobi ⇄ Western Kenya/Kampala**, general cargo on 1
 - One Daraja app (the same Paybill/Till as the other Ivula apps can be used, with Vemi as the account reference), STK push from the trip page, callback with a secret token, status check fallback (same proven code as ShelfKeeper).
 - Money flow: shipper → Vemi Paybill → (after delivery) Vemi → carrier M-Pesa. Every shilling is recorded: `payments` (in) and `payouts` (out), with the commission on each trip.
 - Cross-border shippers paying in USD: PayPal Business (phase 2), Stripe once the US LLC exists.
+- **Uganda, Tanzania, Rwanda mobile money** (MTN MoMo, Airtel Money, Vodacom M-Pesa, Mixx by Yas, HaloPesa) through one aggregator, **pawaPay**, instead of a separate integration per network and country. Trip prices and the ledger stay in whole KES. A shipper there pays the KES amount in UGX, TZS or RWF at the rate ops set (rounded up). A carrier or cash-out with a +256, +255 or +250 number is paid in the local currency, rounded down at the rate on the day it is sent. Ugandan, Tanzanian and Rwandan numbers never go into the M-Pesa bulk file or B2C. Ops keep a float in each country's pawaPay payout wallet. The exchange-rate gap between collecting and paying is Vemi's risk: review the rates weekly.
 
 ## 5. Regulatory and risk notes (to confirm with a Kenyan advocate before launch)
 

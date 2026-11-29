@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyUser } from "@/lib/notify";
 import { b2cConfigured, b2cPay } from "@/lib/mpesa";
+import { pawapayConfigured, predictProvider, requestPayout } from "@/lib/pawapay";
+import { formatLocal, statementMessage } from "@/lib/mobile-money";
 import { promoSchema } from "@/lib/validations";
 import { formatKes } from "@/lib/utils";
 import { sendReceipt } from "@/lib/trip-notify";
@@ -98,7 +100,7 @@ export async function markPayoutsPaid(formData: FormData) {
 
 const SETTING_KEYS = ["commission_bps", "founding_commission_bps", "auto_confirm_hours", "mpesa_max_kes", "urgent_surcharge_bps", "busy_lane_max_bps", "stop_fee_kes",
   "free_waiting_hours", "waiting_kes_per_hour", "cancel_fee_bps", "cancel_fee_min_kes", "insurance_bps", "insurance_min_kes", "fuel_advance_max_bps", "fuel_advance_fee_bps",
-  "referral_reward_kes", "referee_credit_kes", "usd_rate"] as const;
+  "referral_reward_kes", "referee_credit_kes", "usd_rate", "ugx_per_kes", "tzs_per_kes", "rwf_per_kes", "momo_max_kes"] as const;
 
 export async function updateSettings(formData: FormData) {
   await requireRole("admin");
@@ -204,7 +206,7 @@ export async function sendByMpesa(formData: FormData) {
   const ids = formData.getAll(kind === "refund" ? "refundId" : "payoutId").map(String);
   if (!ids.length) redirect(withMessage(page, "error", "Tick what to send."));
   const admin = createAdminClient();
-  const { data: rows } = await admin.from(kind === "refund" ? "refunds" : "payouts").select("id, amount, phone, status").in("id", ids).eq("status", "queued");
+  const { data: rows } = await admin.from(kind === "refund" ? "refunds" : "payouts").select("id, amount, phone, status").in("id", ids).eq("status", "queued").like("phone", "254%");
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
   const secret = encodeURIComponent(process.env.MPESA_CALLBACK_SECRET ?? "");
   let sent = 0;
@@ -227,4 +229,47 @@ export async function sendByMpesa(formData: FormData) {
   revalidatePath(page);
   if (failures.length) redirect(withMessage(page, "error", `${sent} sent. ${failures.length} not sent: ${failures[0]}`));
   redirect(withMessage(page, "saved", `${sent} sent to M-Pesa. They show as paid when Safaricom confirms`));
+}
+
+/**
+ * Sends ticked payouts or cash-outs to Ugandan, Tanzanian and Rwandan numbers by mobile money (pawaPay).
+ * momo_sending claims each one and fixes the local amount at today's rate first, so a retry never pays twice;
+ * pawaPay's callback (or the 15-minute check) marks it paid, or puts it back in the queue.
+ */
+export async function sendByMobileMoney(formData: FormData) {
+  await requireRole("admin");
+  const kind = formData.get("kind") === "refund" ? "refund" : "payout";
+  const page = kind === "refund" ? "/admin/refunds" : "/admin/payouts";
+  if (!pawapayConfigured()) redirect(withMessage(page, "error", "Mobile money (pawaPay) is not set up yet."));
+  const ids = formData.getAll(kind === "refund" ? "refundId" : "payoutId").map(String);
+  if (!ids.length) redirect(withMessage(page, "error", "Tick what to send."));
+  const admin = createAdminClient();
+  const { data: rows } = await admin.from(kind === "refund" ? "refunds" : "payouts").select("id").in("id", ids).eq("status", "queued").not("phone", "like", "254%");
+  let sent = 0;
+  const failures: string[] = [];
+  for (const row of rows ?? []) {
+    const payoutId = randomUUID();
+    const { data: claim } = await admin.rpc("momo_sending", { p_kind: kind, p_id: row.id, p_payout_id: payoutId });
+    const claimed = claim as { phone: string; currency: string; local_amount: number } | null;
+    if (!claimed) continue;
+    const fail = async (message: string) => {
+      await admin.rpc("b2c_result", { p_conversation: payoutId, p_ok: false, p_receipt: null, p_error: message });
+      failures.push(message);
+    };
+    try {
+      const provider = await predictProvider(claimed.phone);
+      if (!provider || provider.phone !== claimed.phone) { await fail(`+${claimed.phone} is not a mobile money number`); continue; }
+      const result = await requestPayout({ payoutId, phone: claimed.phone, provider: provider.provider, amount: claimed.local_amount, currency: claimed.currency,
+        message: statementMessage(kind === "refund" ? "Vemi cash out" : "Vemi payout"), reference: row.id });
+      if (!result.accepted) { await fail(result.description); continue; }
+      sent += 1;
+    } catch (error) {
+      // Unknown whether pawaPay got it: leave it "sending". The 15-minute check asks pawaPay and settles it.
+      console.error("pawaPay payout request failed", payoutId, error);
+      failures.push(`${formatLocal(claimed.local_amount, claimed.currency)} not confirmed yet; it is checked again within 15 minutes`);
+    }
+  }
+  revalidatePath(page);
+  if (failures.length) redirect(withMessage(page, "error", `${sent} sent. ${failures.length} not sent: ${failures[0]}`));
+  redirect(withMessage(page, "saved", `${sent} sent by mobile money. They show as paid when the network confirms`));
 }

@@ -2,10 +2,17 @@ import { z } from "zod";
 import { TRUCK_TYPE_KEYS } from "@/lib/pricing";
 import { CARGO_TYPES, DOCUMENT_KINDS, PICKUP_WINDOWS } from "@/lib/trips";
 import { normalizeKenyanPhone } from "@/lib/phone";
+import { normalizeMobileMoneyPhone } from "@/lib/mobile-money";
 
 const kenyanPhone = z.string().trim().transform((value, ctx) => {
   const phone = normalizeKenyanPhone(value);
   if (!phone) { ctx.addIssue({ code: "custom", message: "Enter a Kenyan mobile number like 0712 345 678." }); return z.NEVER; }
+  return phone;
+});
+/** Payout and cash-out numbers: Kenyan M-Pesa, or mobile money in Uganda, Tanzania or Rwanda written with the country code. */
+const mobileMoneyPhone = z.string().trim().transform((value, ctx) => {
+  const phone = normalizeMobileMoneyPhone(value);
+  if (!phone) { ctx.addIssue({ code: "custom", message: "Enter an M-Pesa number like 0712 345 678, or outside Kenya with the country code, like +256 772 123 456." }); return z.NEVER; }
   return phone;
 });
 const optionalKenyanPhone = z.string().trim().transform((value, ctx) => {
@@ -144,8 +151,8 @@ export const carrierSchema = z.object({
   countries: z.array(z.enum(["KE", "UG", "TZ", "RW", "BI", "SS", "CD", "ET", "ZM"])).min(1, "Choose at least one country."),
   kraPin: z.string().trim().toUpperCase().transform((value) => value || null).refine((value) => value === null || /^[A-Z]\d{9}[A-Z]$/.test(value), "A KRA PIN looks like A012345678B."),
   idNumber: optionalText(20),
-  payoutPhone: kenyanPhone,
-  payoutName: z.string().trim().min(2, "Enter the name registered on the M-Pesa line.").max(120),
+  payoutPhone: mobileMoneyPhone,
+  payoutName: z.string().trim().min(2, "Enter the name registered on the mobile money line.").max(120),
 });
 
 export const truckSchema = z.object({
@@ -163,4 +170,4 @@ export const driverSchema = z.object({
 
 export const documentKindSchema = z.enum(Object.keys(DOCUMENT_KINDS) as [keyof typeof DOCUMENT_KINDS, ...(keyof typeof DOCUMENT_KINDS)[]]);
 
-export { kenyanPhone };
+export { kenyanPhone, mobileMoneyPhone };

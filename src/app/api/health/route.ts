@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { mpesaConfigured } from "@/lib/mpesa";
+import { pawapayConfigured } from "@/lib/pawapay";
 import { smsConfigured } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -21,7 +22,7 @@ export async function GET() {
   }
   const healthy = missing.length === 0 && database === "ok";
   return NextResponse.json(
-    { status: healthy ? "ok" : "degraded", database, missingSettings: missing, mpesa: mpesaConfigured(), sms: smsConfigured(), time: new Date().toISOString() },
+    { status: healthy ? "ok" : "degraded", database, missingSettings: missing, mpesa: mpesaConfigured(), mobileMoney: pawapayConfigured(), sms: smsConfigured(), time: new Date().toISOString() },
     { status: healthy ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

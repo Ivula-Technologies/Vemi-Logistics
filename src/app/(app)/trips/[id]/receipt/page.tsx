@@ -11,7 +11,7 @@ import { formatDate, formatKes } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Receipt" };
 
-const METHOD = { mpesa: "M-Pesa", bank: "Bank transfer", paypal: "Card / PayPal", wallet: "Vemi wallet" } as const;
+const METHOD = { mpesa: "M-Pesa", bank: "Bank transfer", paypal: "Card / PayPal", wallet: "Vemi wallet", momo: "Mobile money" } as const;
 
 /** A printable receipt (or invoice, for trips on account) for the shipper's accounts team. */
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +45,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       </tbody></table>
       <section className="mt-6">
         <p className="text-xs font-semibold uppercase text-gray-500">Payments</p>
-        {paid.length ? <ul className="mt-1 space-y-1">{paid.map((p) => <li key={p.id} className="flex justify-between gap-2"><span>{METHOD[p.method]}{p.receipt ? ` · ${p.receipt}` : ""} · {formatDate(p.paid_at)}{p.purpose === "tip" ? " (tip for the driver)" : ""}</span><span className="tabular-nums">{formatKes(p.amount)}</span></li>)}</ul> : <p className="mt-1 text-gray-600">None yet.</p>}
+        {paid.length ? <ul className="mt-1 space-y-1">{paid.map((p) => <li key={p.id} className="flex justify-between gap-2"><span>{METHOD[p.method]}{p.currency && p.local_amount ? ` (${p.currency} ${p.local_amount.toLocaleString("en-KE")})` : ""}{p.receipt ? ` · ${p.receipt}` : ""} · {formatDate(p.paid_at)}{p.purpose === "tip" ? " (tip for the driver)" : ""}</span><span className="tabular-nums">{formatKes(p.amount)}</span></li>)}</ul> : <p className="mt-1 text-gray-600">None yet.</p>}
         <p className="mt-3 font-semibold">{trip.balance > 0 ? `Balance due: ${formatKes(trip.balance)}${trip.credit_due_on ? ` by ${formatDate(trip.credit_due_on)}` : ""}` : "Paid in full. Thank you."}</p>
         {invoice && process.env.VEMI_BANK_DETAILS ? <pre className="mt-2 whitespace-pre-wrap font-sans text-gray-700">{process.env.VEMI_BANK_DETAILS.replace(/\\n/g, "\n")}{"\n"}Reference: {trip.ref}</pre> : null}
       </section>

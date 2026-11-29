@@ -10,7 +10,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Sign in." }, { status: 401 });
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "admin") return NextResponse.json({ error: "Admins only." }, { status: 403 });
-  const { data, error } = await supabase.from("refunds").select("id, amount, phone, account_id").eq("status", "queued").order("created_at");
+  const { data, error } = await supabase.from("refunds").select("id, amount, phone, account_id").eq("status", "queued").like("phone", "254%").order("created_at");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const rows: unknown[][] = [["Phone", "Amount", "Reference", "Cash-out ID"]];
   for (const r of data ?? []) rows.push([r.phone, r.amount, "Vemi wallet", r.id]);

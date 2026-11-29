@@ -52,10 +52,11 @@ Repository **Settings > Secrets and variables > Actions > Variables**: add `NEXT
 | Calls through Vemi (private numbers) | Africa's Talking voice number; set its callback URL to `https://vemi.ivulatechnologies.com/api/voice/callback?secret=YOUR_AT_VOICE_CALLBACK_SECRET` | `AT_VOICE_NUMBER`, `AT_VOICE_CALLBACK_SECRET` |
 | Card payments | PayPal Business account, live REST app | `PAYPAL_ENV=live`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` |
 | One-tap M-Pesa payouts | Safaricom B2C shortcode and initiator (Daraja Go Live) | `MPESA_B2C_*` |
+| Mobile money in Uganda, Tanzania, Rwanda (shippers pay, carriers and cash-outs paid) | pawaPay merchant account with UG, TZ and RW enabled for deposits and payouts. In the pawaPay dashboard set both the deposit and the payout callback URL to `https://vemi.ivulatechnologies.com/api/momo/callback?token=YOUR_PAWAPAY_CALLBACK_SECRET`, and keep a float in each country's payout wallet. Set the three exchange rates in **Admin > Settings** before switching on. | `PAWAPAY_ENV=production`, `PAWAPAY_API_TOKEN`, `PAWAPAY_CALLBACK_SECRET` |
 | SOS and alert SMS to the duty phone | | `VEMI_OPS_PHONE` |
 | Help page contacts, receipt details | | `NEXT_PUBLIC_SUPPORT_*`, `VEMI_LEGAL_NAME`, `VEMI_KRA_PIN`, `VEMI_ADDRESS` |
 
-Prices and fees (commission, surge, stop fee, waiting time, cancellation fee, cargo cover, fuel advance, referral amounts, dollar rate) are edited in the app under **Admin > Settings**. Promo codes are made under **Admin > Promo codes**.
+Prices and fees (commission, surge, stop fee, waiting time, cancellation fee, cargo cover, fuel advance, referral amounts, dollar rate, UGX/TZS/RWF rates and the mobile money limit) are edited in the app under **Admin > Settings**. Promo codes are made under **Admin > Promo codes**.
 
 ## 7. Smoke test
 

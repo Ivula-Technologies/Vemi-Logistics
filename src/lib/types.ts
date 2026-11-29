@@ -69,11 +69,11 @@ export type Message = { id: number; trip_id: string; sender: "shipper" | "carrie
 export type TripEvent = { id: number; trip_id: string; status: string; note: string | null; actor: string; lat: number | null; lng: number | null; created_at: string };
 export type TripLocation = { id: number; trip_id: string; lat: number; lng: number; accuracy_m: number | null; recorded_at: string };
 
-export type Payment = { id: string; trip_id: string; method: "mpesa" | "bank" | "paypal" | "wallet"; amount: number; phone: string | null; receipt: string | null; status: "pending" | "paid" | "failed"; result_description: string | null; created_at: string; paid_at: string | null; purpose: "trip" | "tip"; usd_amount: number | null };
+export type Payment = { id: string; trip_id: string; method: "mpesa" | "bank" | "paypal" | "wallet" | "momo"; amount: number; phone: string | null; receipt: string | null; status: "pending" | "paid" | "failed"; result_description: string | null; created_at: string; paid_at: string | null; purpose: "trip" | "tip"; usd_amount: number | null; currency: string | null; local_amount: number | null };
 export type PayoutKind = "trip" | "advance" | "tip" | "cancellation" | "bonus";
-export type Payout = { id: string; trip_id: string; carrier_id: string; amount: number; phone: string | null; status: "queued" | "sending" | "paid" | "held"; reference: string | null; paid_at: string | null; created_at: string; kind: PayoutKind; b2c_error: string | null };
+export type Payout = { id: string; trip_id: string; carrier_id: string; amount: number; phone: string | null; status: "queued" | "sending" | "paid" | "held"; reference: string | null; paid_at: string | null; created_at: string; kind: PayoutKind; b2c_error: string | null; currency?: string | null; local_amount?: number | null };
 export type WalletEntry = { id: number; account_id: string; amount: number; kind: string; reason: string; trip_id: string | null; created_at: string };
-export type Refund = { id: string; account_id: string; amount: number; phone: string; status: "queued" | "sending" | "paid" | "cancelled"; reference: string | null; created_at: string; paid_at: string | null };
+export type Refund = { id: string; account_id: string; amount: number; phone: string; status: "queued" | "sending" | "paid" | "cancelled"; reference: string | null; created_at: string; paid_at: string | null; currency?: string | null; local_amount?: number | null };
 export type PromoCode = { code: string; description: string | null; kind: "percent" | "amount"; value: number; max_discount_kes: number | null; max_uses: number | null; uses: number; first_trip_only: boolean; min_price_kes: number; expires_at: string | null; active: boolean; created_at: string };
 export type TripDocument = { id: string; trip_id: string; kind: string; reference: string | null; path: string | null; added_as: "shipper" | "carrier" | "driver" | "admin"; created_at: string };
 export type CarrierScore = { carrier_id: string; completed: number; on_time_pct: number | null; cancellations: number; compliments: string[] };
@@ -83,6 +83,7 @@ export type PlatformSettings = {
   urgent_surcharge_bps: number; busy_lane_max_bps: number; stop_fee_kes: number; free_waiting_hours: number; waiting_kes_per_hour: number;
   cancel_fee_bps: number; cancel_fee_min_kes: number; insurance_bps: number; insurance_min_kes: number; fuel_advance_max_bps: number; fuel_advance_fee_bps: number;
   referral_reward_kes: number; referee_credit_kes: number; usd_rate: number;
+  ugx_per_kes: number; tzs_per_kes: number; rwf_per_kes: number; momo_max_kes: number;
 };
 export type LaneSurge = { urgent_bps: number; busy_bps: number; open_loads: number; free_trucks: number };
 

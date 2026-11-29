@@ -124,7 +124,7 @@ export function borderHours(events: { status: string; created_at: string }[]): n
 export const TRIP_COLUMNS = "id, ref, load_id, bid_id, shipper_id, carrier_id, price, commission_bps, commission, carrier_payout, truck_id, driver_id, status, amount_paid, paid_at, picked_up_at, delivered_at, completed_at, pod_path, dispute_reason, cancel_reason, created_at, updated_at, insurance_fee, discount, extras, extras_commission, tip, advance_amount, advance_fee, on_credit, credit_due_on, expected_delivery, arrived_pickup_at, arrived_dropoff_at, sos_at, sos_note, alert, alert_at, claim_amount, dispute_files, cancel_fee, cancelled_by, total_due, balance";
 /** trip_documents has a column grant (added_by is hidden), so select these. */
 export const TRIP_DOCUMENT_COLUMNS = "id, trip_id, kind, reference, path, added_as, created_at";
-export const PAYMENT_COLUMNS = "id, trip_id, method, amount, phone, receipt, status, result_description, created_at, paid_at, purpose, usd_amount";
+export const PAYMENT_COLUMNS = "id, trip_id, method, amount, phone, receipt, status, result_description, created_at, paid_at, purpose, usd_amount, currency, local_amount";
 
 export const PICKUP_WINDOWS = { anytime: "Any time", morning: "Morning (6am to 12pm)", afternoon: "Afternoon (12pm to 5pm)", evening: "Evening (5pm to 9pm)" } as const;
 export type PickupWindow = keyof typeof PICKUP_WINDOWS;

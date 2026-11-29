@@ -8,7 +8,7 @@ Phone-first freight marketplace for Kenya and East Africa: shippers post loads, 
 
 ## Stack
 
-Next.js 16 (App Router, standalone output) · Supabase (Postgres with row-level security, Auth, Storage) · M-Pesa Daraja STK Push · Resend email · Africa's Talking SMS (optional) · Leaflet + OpenStreetMap · installable phone app (PWA).
+Next.js 16 (App Router, standalone output) · Supabase (Postgres with row-level security, Auth, Storage) · M-Pesa Daraja STK Push · pawaPay mobile money (Uganda, Tanzania, Rwanda) · Resend email · Africa's Talking SMS (optional) · Leaflet + OpenStreetMap · installable phone app (PWA).
 
 ## How it fits together
 

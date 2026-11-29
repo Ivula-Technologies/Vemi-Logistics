@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, getSession, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { businessSchema, kenyanPhone } from "@/lib/validations";
+import { businessSchema, kenyanPhone, mobileMoneyPhone } from "@/lib/validations";
 import { fieldErrors } from "@/lib/forms";
 import { notifyOps, sendEmail } from "@/lib/notify";
 import { formatKes } from "@/lib/utils";
@@ -110,8 +110,8 @@ export async function requestCredit() {
 
 export async function requestCashout(_: ActionState, formData: FormData): Promise<ActionState> {
   await getSession();
-  const phone = kenyanPhone.safeParse(String(formData.get("phone") ?? ""));
-  if (!phone.success) return { status: "error", message: "Enter a Safaricom number like 0712 345 678." };
+  const phone = mobileMoneyPhone.safeParse(String(formData.get("phone") ?? ""));
+  if (!phone.success) return { status: "error", message: "Enter an M-Pesa number like 0712 345 678, or outside Kenya with the country code, like +256 772 123 456." };
   const amount = Number(String(formData.get("amount") ?? "").replace(/[,\s]/g, ""));
   if (!Number.isInteger(amount)) return { status: "error", message: "Enter a whole number of shillings." };
   const supabase = await createClient();
@@ -119,5 +119,6 @@ export async function requestCashout(_: ActionState, formData: FormData): Promis
   if (error) return { status: "error", message: error.message };
   after(() => notifyOps("Wallet cash-out", `Send ${formatKes(amount)} to ${phone.data}.`, "/admin/refunds"));
   revalidatePath("/wallet");
-  return { status: "success", message: `${formatKes(amount)} is on its way to your M-Pesa, usually within one working day.` };
+  const where = phone.data.startsWith("254") ? "M-Pesa" : "mobile money (sent in your local currency at today's rate)";
+  return { status: "success", message: `${formatKes(amount)} is on its way to your ${where}, usually within one working day.` };
 }

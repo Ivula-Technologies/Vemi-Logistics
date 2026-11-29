@@ -20,6 +20,8 @@ const GROUPS: { title: string; fields: [Key, string, string][] }[] = [
   { title: "Fuel advances", fields: [["fuel_advance_max_bps", "Most a carrier can take", "basis points of the payout"], ["fuel_advance_fee_bps", "Fee", "basis points of the advance"]] },
   { title: "Referrals", fields: [["referral_reward_kes", "Reward to the person who invited", "KES"], ["referee_credit_kes", "Welcome credit for a new shipper", "KES"]] },
   { title: "Payments", fields: [["mpesa_max_kes", "Largest single M-Pesa payment", "KES (Safaricom limit 250,000)"], ["auto_confirm_hours", "Auto-confirm delivery after", "hours"]] },
+  { title: "Mobile money outside Kenya", fields: [["ugx_per_kes", "Uganda shillings per KES", "UGX"], ["tzs_per_kes", "Tanzania shillings per KES", "TZS"], ["rwf_per_kes", "Rwanda francs per KES", "RWF"],
+    ["momo_max_kes", "Largest single mobile money payment", "KES (keep under each network's limit)"]] },
 ];
 
 export default async function AdminSettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {

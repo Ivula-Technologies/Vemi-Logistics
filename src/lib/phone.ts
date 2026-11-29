@@ -8,9 +8,10 @@ export function normalizeKenyanPhone(input: string | null | undefined) {
   return local ? `254${local}` : null;
 }
 
-/** 254712345678 → 0712 345 678 */
+/** 254712345678 → 0712 345 678; 256772123456 → +256 772 123 456 (Uganda, Tanzania, Rwanda keep their code). */
 export function displayPhone(phone: string | null | undefined) {
   if (!phone) return "";
+  if (/^25[056]\d{9}$/.test(phone)) return `+${phone.slice(0, 3)} ${phone.slice(3, 6)} ${phone.slice(6, 9)} ${phone.slice(9)}`;
   const local = phone.startsWith("254") ? `0${phone.slice(3)}` : phone;
   return local.length === 10 ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : local;
 }

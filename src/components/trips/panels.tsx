@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Camera, CheckCircle2, Copy, Fuel, Heart, KeyRound, Landmark, Phone, Receipt, ShieldCheck, Star, Ticket, Truck as TruckIcon, UserRound, Wallet } from "lucide-react";
+import { Camera, CheckCircle2, Copy, Fuel, Heart, KeyRound, Landmark, Phone, Receipt, ShieldCheck, Smartphone, Star, Ticket, Truck as TruckIcon, UserRound, Wallet } from "lucide-react";
 import { Field, selectClass } from "@/components/app/field";
-import { CardPay, MpesaPay } from "@/components/trips/pay-panel";
+import { CardPay, MomoPay, MpesaPay } from "@/components/trips/pay-panel";
 import { CarrierStatusButtons } from "@/components/trips/status-buttons";
 import { ShareDriverLink } from "@/components/trips/share-driver-link";
 import { ChargeForm } from "@/components/trips/charge-form";
@@ -18,6 +18,7 @@ import { cancelTripAsAdmin, clearSos, recordBankPayment, resolveDispute } from "
 import { smsConfigured } from "@/lib/notify";
 import { mpesaConfigured } from "@/lib/mpesa";
 import { kesToUsd, paypalConfigured } from "@/lib/paypal";
+import { pawapayConfigured } from "@/lib/pawapay";
 import { voiceConfigured } from "@/lib/voice";
 import { TRUCK_TYPES } from "@/lib/pricing";
 import { ALERTS, BEFORE_LOADING, CARGO_TYPES, CHARGE_KINDS, COMPLIMENTS, ON_THE_ROAD, PICKUP_WINDOWS, nextSteps } from "@/lib/trips";
@@ -68,6 +69,11 @@ export function ShipperPay({ view, defaultPhone, payState }: { view: TripView; d
       <MpesaPay tripId={trip.id} amount={Math.min(trip.balance, limit)} maxAmount={trip.balance > limit ? limit : undefined} defaultPhone={defaultPhone}
         disabledReason={!mpesaConfigured() ? "M-Pesa payments are being switched on. Use another way for now." : undefined} />
       {trip.balance > limit ? <p className="text-xs text-muted-foreground">M-Pesa takes up to {formatKes(limit)} at a time, so pay in parts: the truck is released once the full amount is in.</p> : null}
+      {pawapayConfigured() && settings ? <details className="rounded-md border p-3 text-sm">
+        <summary className="flex cursor-pointer items-center gap-2 font-semibold"><Smartphone className="h-4 w-4" />Paying from Uganda, Tanzania or Rwanda? Use mobile money</summary>
+        <div className="mt-3"><MomoPay tripId={trip.id} amount={Math.min(trip.balance, settings.momo_max_kes)} maxAmount={trip.balance > settings.momo_max_kes ? settings.momo_max_kes : undefined} rates={settings} /></div>
+        {trip.balance > settings.momo_max_kes ? <p className="mt-2 text-xs text-muted-foreground">Mobile money takes up to {formatKes(settings.momo_max_kes)} at a time, so pay in parts.</p> : null}
+      </details> : null}
       {paypalConfigured() ? <CardPay tripId={trip.id} usd={kesToUsd(trip.balance, Number(settings?.usd_rate ?? 129))} /> : null}
       {canCredit ? <form action={bookOnCredit}><Hidden tripId={trip.id} /><SubmitButton variant="outline" className="w-full" pendingLabel="…">Put it on our account (pay in {business!.terms_days} days)</SubmitButton></form> : null}
     </div>
@@ -150,7 +156,8 @@ export function CompletedPanel({ view, defaultPhone }: { view: TripView; default
     </form>
     {viewer === "shipper" ? <div className="mt-5 grid gap-4 border-t pt-4 sm:grid-cols-2">
       <div><p className="mb-2 text-sm font-semibold">Tip the driver</p><p className="mb-2 text-xs text-muted-foreground">All of it goes to the carrier&apos;s team, no commission.{trip.tip ? ` You tipped ${formatKes(trip.tip)} so far.` : ""}</p>
-        <MpesaPay tripId={trip.id} amount={500} purpose="tip" defaultPhone={defaultPhone} disabledReason={!mpesaConfigured() ? "Tips by M-Pesa are being switched on." : undefined} /></div>
+        <MpesaPay tripId={trip.id} amount={500} purpose="tip" defaultPhone={defaultPhone} disabledReason={!mpesaConfigured() ? "Tips by M-Pesa are being switched on." : undefined} />
+        {pawapayConfigured() && view.settings ? <details className="mt-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Tip by mobile money from Uganda, Tanzania or Rwanda</summary><div className="mt-2"><MomoPay tripId={trip.id} amount={500} purpose="tip" rates={view.settings} /></div></details> : null}</div>
       <div className="space-y-2 text-sm">
         <form action={toggleFavourite}><Hidden tripId={trip.id} /><input type="hidden" name="carrierId" value={trip.carrier_id} /><SubmitButton variant="outline" size="sm" pendingLabel="…"><Heart className={`mr-2 h-4 w-4 ${favourite ? "fill-primary text-primary" : ""}`} />{favourite ? "In your favourites" : "Add to favourite carriers"}</SubmitButton></form>
         <p className="text-xs text-muted-foreground">Favourites can see your new loads first.</p>
@@ -287,7 +294,7 @@ export function MoneyBox({ view }: { view: TripView }) {
     {viewer !== "shipper" ? <p className="mt-1 text-muted-foreground">Trip {formatKes(trip.price)}{trip.extras ? ` + extras ${formatKes(trip.extras)}` : ""} − Vemi {percent(trip.commission_bps)} ({formatKes(trip.commission + trip.extras_commission)})</p> : null}
     {viewer !== "carrier" ? <p className="mt-1 text-muted-foreground">Paid {formatKes(trip.amount_paid)}{trip.balance > 0 ? ` · ${formatKes(trip.balance)} to pay` : ""}{trip.on_credit ? ` · on account, due ${formatDate(trip.credit_due_on)}` : ""}</p> : null}
     {payouts.map((p) => <p key={p.id} className="mt-2 font-medium">{{ trip: "Payout", advance: "Fuel advance", tip: "Tip", cancellation: "Cancellation fee", bonus: "Referral bonus" }[p.kind]} {formatKes(p.amount)}: {p.status === "paid" ? `paid ${formatDate(p.paid_at)} (ref ${p.reference})` : p.status === "held" ? "on hold (dispute)" : p.status === "sending" ? "sending to M-Pesa" : "queued, within 24 hours"}</p>)}
-    {payments.filter((p) => p.status === "paid").map((p) => <p key={p.id} className="mt-1 text-xs text-muted-foreground">{p.purpose === "tip" ? "Tip · " : ""}{{ mpesa: "M-Pesa", bank: "Bank", paypal: "Card / PayPal", wallet: "Wallet" }[p.method]} {formatKes(p.amount)}{p.usd_amount ? ` (US$${Number(p.usd_amount).toFixed(2)})` : ""} {p.receipt ? `· ${p.receipt}` : ""} · {formatDate(p.paid_at)}</p>)}
+    {payments.filter((p) => p.status === "paid").map((p) => <p key={p.id} className="mt-1 text-xs text-muted-foreground">{p.purpose === "tip" ? "Tip · " : ""}{{ mpesa: "M-Pesa", bank: "Bank", paypal: "Card / PayPal", wallet: "Wallet", momo: "Mobile money" }[p.method]} {formatKes(p.amount)}{p.usd_amount ? ` (US$${Number(p.usd_amount).toFixed(2)})` : ""}{p.currency && p.local_amount ? ` (${p.currency} ${p.local_amount.toLocaleString("en-KE")})` : ""} {p.receipt ? `· ${p.receipt}` : ""} · {formatDate(p.paid_at)}</p>)}
     {viewer !== "carrier" && trip.amount_paid > 0 ? <Link href={`/trips/${trip.id}/receipt`} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-primary"><Receipt className="h-4 w-4" />Receipt</Link> : null}
     {viewer === "carrier" && payouts.length ? <Link href={`/trips/${trip.id}/receipt`} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-primary"><Receipt className="h-4 w-4" />Statement</Link> : null}
   </div>;
