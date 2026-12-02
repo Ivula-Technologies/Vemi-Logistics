@@ -72,7 +72,7 @@ describe("match desk", () => {
     expect(pitch).toContain("Habari!");
     const post = groupPost({ ...load, instant_book: false }, places, "https://vemi.example");
     expect(post).toContain("LOAD AVAILABLE: Mombasa → Nairobi");
-    expect(post).toContain("https://vemi.example/partners");
+    expect(post).toContain("https://vemi.example/partners/loads");
     expect(post).toContain("MZIGO UPO");
     expect(waitingLine(load, places, "urgent")).toBe("URGENT VM-ABC123: Mombasa → Nairobi, Trailer, pickup 5 Dec, KES 120,000");
   });

@@ -122,9 +122,9 @@ export function groupPost(load: MatchLoad, places: Map<string, PlaceLite>, site:
   const route = routeOf(load, places);
   const truck = TRUCK_TYPES[load.truck_type].short;
   const when = shortDate(load.pickup_date);
-  const join = `${site}/partners`;
+  const join = `${site}/partners/loads`;
   return `🚚 LOAD AVAILABLE: ${route}\n${truck}, ${Number(load.weight_tonnes)} t, pickup ${when}, ${formatKes(load.price)}${load.border_crossings ? ", cross-border" : ""}.\n`
-    + `Paid to M-Pesa after delivery. Truck owners: join Vemi Partner free and book it: ${join}\n\n`
+    + `Paid to M-Pesa after delivery. Truck owners: see this load and more, join Vemi Partner free and book: ${join}\n\n`
     + `MZIGO UPO: ${route}, ${truck}, kubeba ${when}, ${formatKes(load.price)}. Malipo kwa M-Pesa. Jiunge bure: ${join}`;
 }
 

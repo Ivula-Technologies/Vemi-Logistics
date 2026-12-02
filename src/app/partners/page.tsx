@@ -43,7 +43,7 @@ export default async function PartnerLanding() {
         <p className="mt-5 max-w-2xl text-lg text-white/75">{t(lang, "pl.intro")}</p>
         <div className="mt-7 flex flex-wrap gap-3">
           <Button asChild size="lg"><Link href={PORTAL.partner.signup}>{t(lang, "pl.join")}<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
-          <Button asChild size="lg" variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link href={PORTAL.partner.login}>{t(lang, "pl.signIn")}</Link></Button>
+          <Button asChild size="lg" variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link href="/partners/loads">{t(lang, "pl.seeLoads")}</Link></Button>
         </div>
         <p className="mt-4 text-sm text-white/60">{t(lang, "pl.terms")}</p>
       </section>
