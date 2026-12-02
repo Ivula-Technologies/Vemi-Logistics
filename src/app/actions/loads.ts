@@ -10,7 +10,7 @@ import { LOAD_FIELDS, MAX_STOPS, loadSchema, savedPlaceSchema, stopSchema } from
 import { placeMap } from "@/lib/places";
 import { TRUCK_TYPES, canSharePart, isTruckType, partLoadPrice, quoteRoute, withSurcharge, type RoutePoint } from "@/lib/pricing";
 import { eatToday, formatKes } from "@/lib/utils";
-import { notifyUser } from "@/lib/notify";
+import { notifyOps, notifyUser } from "@/lib/notify";
 import { announceLoad } from "@/lib/load-alerts";
 import { fieldErrors } from "@/lib/forms";
 import type { ActionState, LaneSurge } from "@/lib/types";
@@ -83,6 +83,11 @@ export async function postLoad(_: ActionState, formData: FormData): Promise<Acti
 
   if (!favouritesFirst) await createAdminClient().from("loads").update({ announced_at: new Date().toISOString() }).eq("id", load.id);
   after(() => announceLoad(load.id, { favourites: favouritesFirst }));
+  const truckName = TRUCK_TYPES[input.truckType].short.toLowerCase();
+  // Every load reaches your inbox too, so the first ones never wait for a carrier to notice them.
+  after(() => notifyOps(`New load ${load.ref}: ${origin.name} → ${destination.name}`,
+    `${profile.company || profile.full_name} posted ${input.weightTonnes} t for a ${truckName}, pickup ${input.pickupDate}, ${formatKes(input.price)}. If no carrier bids soon, find one on the match desk.`,
+    `/admin/match#${load.ref}`));
   revalidatePath("/loads");
   redirect(`/loads/${load.id}?posted=${favouritesFirst ? "favourites" : "1"}`);
 }

@@ -33,7 +33,7 @@ export default async function AdminPage() {
     ["SOS and truck alerts", String(alerts), "/admin/map"],
     ["Carriers to verify", String(pendingCarriers), "/admin/carriers?status=pending"],
     ["Verified carriers", String(verifiedCarriers), "/admin/carriers?status=verified"],
-    ["Open loads", String(openLoads), "/admin/trips"],
+    ["Open loads (match desk)", String(openLoads), "/admin/match"],
     ["Waiting for payment", String(awaitingPayment), "/admin/trips?status=awaiting_payment"],
     ["On the road", String(live), "/admin/trips?status=live"],
     ["Delivered, unconfirmed", String(delivered), "/admin/trips?status=delivered"],
@@ -46,7 +46,7 @@ export default async function AdminPage() {
   ];
   return <div>
     <PageHeader title="Vemi ops" description="Verify carriers, watch every trip, settle disputes and send payouts." />
-    <div className="mb-4 flex flex-wrap gap-2 text-sm">{[["/admin/map", "Live map"], ["/admin/settings", "Prices and fees"], ["/admin/promos", "Promo codes"], ["/admin/business", "Business accounts"], ["/admin/refunds", "Cash-outs"]].map(([href, label]) => <Link key={href} href={href} className="rounded-full border bg-card px-3 py-1.5 font-medium hover:border-primary/50">{label}</Link>)}</div>
+    <div className="mb-4 flex flex-wrap gap-2 text-sm">{[["/admin/match", "Match desk"], ["/admin/map", "Live map"], ["/admin/settings", "Prices and fees"], ["/admin/promos", "Promo codes"], ["/admin/business", "Business accounts"], ["/admin/refunds", "Cash-outs"]].map(([href, label]) => <Link key={href} href={href} className="rounded-full border bg-card px-3 py-1.5 font-medium hover:border-primary/50">{label}</Link>)}</div>
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">{tiles.map(([label, value, href]) => <Link key={label} href={href} className="rounded-lg border bg-card p-4 hover:border-primary/50"><p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 text-xl font-bold">{value}</p></Link>)}</div>
   </div>;
 }

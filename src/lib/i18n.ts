@@ -129,6 +129,7 @@ const en = {
   "pl.stepsTitle": "How to start", "pl.s1": "Sign up", "pl.s1Text": "Your name, business and M-Pesa number.", "pl.s2": "Add documents", "pl.s2Text": "ID, KRA PIN, logbook, inspection and insurance.",
   "pl.s3": "Get verified", "pl.s3Text": "A person at Vemi checks them within one working day.", "pl.s4": "Bid and drive", "pl.s4Text": "Win loads, run the trip, get paid.",
   "pl.ctaTitle": "Ready to fill your trucks?", "pl.install": "Install the partner app",
+  "pl.seeLoads": "See loads available now", "pl.loadsTitle": "Loads on Vemi now", "pl.loadsIntro": "Real loads from businesses in Kenya and across the region. Join free, get verified, then book or bid. You are paid to M-Pesa after delivery.", "pl.loadsNone": "No open loads right now. Join and we will alert you the moment one fits your truck.", "pl.pickup": "Pickup {date}", "pl.instant": "Book instantly", "pl.bid": "Bid your price", "pl.borders": "Cross-border", "pl.book": "Sign in to book", "pl.loadsJoin": "Not a partner yet? Join free in 5 minutes.",
   // Carrier profile
   "prof.welcomeTitle": "Welcome to Vemi. Set up your carrier profile", "prof.title": "Carrier profile", "prof.intro": "Vemi verifies every carrier before they can bid. It takes one working day once your documents are in.",
   "prof.business": "Business and payouts", "prof.verified": "Verified", "prof.pending": "Waiting for verification", "prof.rejected": "Changes needed", "prof.suspended": "Suspended",
@@ -269,6 +270,7 @@ const sw: Record<MessageKey, string> = {
   "pl.stepsTitle": "Jinsi ya kuanza", "pl.s1": "Jisajili", "pl.s1Text": "Jina lako, biashara na namba ya M-Pesa.", "pl.s2": "Weka hati", "pl.s2Text": "Kitambulisho, KRA PIN, logbook, ukaguzi na bima.",
   "pl.s3": "Thibitishwa", "pl.s3Text": "Mtu wa Vemi huzikagua ndani ya siku moja ya kazi.", "pl.s4": "Toa bei na endesha", "pl.s4Text": "Shinda mizigo, endesha safari, lipwa.",
   "pl.ctaTitle": "Uko tayari kujaza malori yako?", "pl.install": "Sakinisha programu ya washirika",
+  "pl.seeLoads": "Ona mizigo iliyopo sasa", "pl.loadsTitle": "Mizigo iliyopo Vemi sasa", "pl.loadsIntro": "Mizigo halisi kutoka kwa biashara Kenya na kanda nzima. Jiunge bure, thibitishwa, kisha chukua au weka bei. Unalipwa kwa M-Pesa baada ya kufikisha.", "pl.loadsNone": "Hakuna mizigo kwa sasa. Jiunge na tutakujulisha mara mzigo unaofaa gari lako ukipatikana.", "pl.pickup": "Kubeba {date}", "pl.instant": "Chukua sasa hivi", "pl.bid": "Weka bei yako", "pl.borders": "Kuvuka mpaka", "pl.book": "Ingia uchukue", "pl.loadsJoin": "Bado si mshirika? Jiunge bure kwa dakika 5.",
   "prof.welcomeTitle": "Karibu Vemi. Andaa wasifu wako wa msafirishaji", "prof.title": "Wasifu wa msafirishaji", "prof.intro": "Vemi huthibitisha kila msafirishaji kabla ya kutoa bei. Huchukua siku moja ya kazi hati zako zikishaingia.",
   "prof.business": "Biashara na malipo", "prof.verified": "Umethibitishwa", "prof.pending": "Inasubiri uthibitisho", "prof.rejected": "Marekebisho yanahitajika", "prof.suspended": "Imesimamishwa",
   "prof.founding": "Msafirishaji mwanzilishi: unalipa kamisheni ya {percent} hadi {date}.", "prof.documents": "Hati",

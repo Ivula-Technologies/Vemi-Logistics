@@ -7,7 +7,7 @@ import { PORTAL, PORTAL_COOKIE, portalForPath, portalFromCookie } from "@/lib/po
 const protectedPrefixes = ["/home", "/loads", "/board", "/trips", "/fleet", "/profile", "/earnings", "/admin", "/wallet", "/business", "/reports", "/welcome"];
 
 // Pages that work without the database, so the site still opens before Supabase is connected.
-const pagesWithoutDatabase = ["/", "/partners", "/partners/manifest.webmanifest", "/help", "/privacy", "/terms", "/delete-account", "/manifest.webmanifest", "/robots.txt", "/api/health"];
+const pagesWithoutDatabase = ["/", "/partners", "/partners/loads", "/partners/manifest.webmanifest", "/help", "/privacy", "/terms", "/delete-account", "/manifest.webmanifest", "/robots.txt", "/api/health"];
 
 // Sign-in and sign-up pages of both portals: a signed-in person goes straight to their home screen.
 const authPages: string[] = [PORTAL.customer.login, PORTAL.customer.signup, PORTAL.partner.login, PORTAL.partner.signup];
