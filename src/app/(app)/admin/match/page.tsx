@@ -13,6 +13,9 @@ import { formatDate, formatDateTime, formatKes } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Match desk" };
 
+/** Enough for the first months; past this the page says so instead of hiding loads. */
+const LOAD_LIMIT = 300;
+
 const BADGE: Record<Urgency, { tone: "danger" | "warning" | "info"; label: string }> = {
   urgent: { tone: "danger", label: "Picks up within a day, no bids" },
   waiting: { tone: "warning", label: "No bids yet" },
@@ -31,8 +34,9 @@ export default async function MatchDeskPage({ searchParams }: { searchParams: Pr
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
   const nowIso = new Date().toISOString();
 
-  const [{ data: loadRows }, { data: carrierRows }, { data: truckRows }, { data: freeRows }, { data: placeRows }] = await Promise.all([
-    supabase.from("loads").select("id, ref, shipper_id, origin_id, destination_id, truck_type, weight_tonnes, border_crossings, pickup_date, price, instant_book, part_load, created_at, status").eq("status", "open").order("pickup_date").limit(100),
+  const [{ data: loadRows }, { count: openCount }, { data: carrierRows }, { data: truckRows }, { data: freeRows }, { data: placeRows }] = await Promise.all([
+    supabase.from("loads").select("id, ref, shipper_id, origin_id, destination_id, truck_type, weight_tonnes, border_crossings, pickup_date, price, instant_book, part_load, created_at, status").eq("status", "open").order("pickup_date").limit(LOAD_LIMIT),
+    supabase.from("loads").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("carriers").select("id, business_name, base_town, cross_border, countries, rating_avg, status").eq("status", "verified").limit(2000),
     supabase.from("trucks").select("carrier_id, truck_type, capacity_tonnes, active").eq("active", true).limit(5000),
     supabase.from("truck_availability").select("carrier_id, place_id, lat, lng, available_from, expires_at, trucks!inner(truck_type)").gt("expires_at", nowIso).limit(2000),
@@ -42,7 +46,7 @@ export default async function MatchDeskPage({ searchParams }: { searchParams: Pr
   const loadIds = loads.map((l) => l.id);
   const carriers = (carrierRows ?? []) as MatchCarrier[];
   const [{ data: bidRows }, { data: profileRows }] = await Promise.all([
-    loadIds.length ? supabase.from("bids").select("load_id, carrier_id").in("load_id", loadIds) : Promise.resolve({ data: [] as { load_id: string; carrier_id: string }[] }),
+    loadIds.length ? supabase.from("bids").select("load_id, carrier_id, loads!inner(status)").eq("loads.status", "open").eq("status", "pending").limit(10000) : Promise.resolve({ data: [] as { load_id: string; carrier_id: string }[] }),
     supabase.from("profiles").select("id, full_name, phone, company").in("id", [...new Set([...carriers.map((c) => c.id), ...loads.map((l) => l.shipper_id)])].slice(0, 2000)),
   ]);
   const places = new Map((placeRows ?? []).map((p) => [p.id as string, p as { name: string; country: string; lat: number; lng: number }]));
@@ -60,8 +64,9 @@ export default async function MatchDeskPage({ searchParams }: { searchParams: Pr
     <PageHeader title="Match desk" description="Open loads nobody has bid on yet, with the truck owners who could take them. Phone or WhatsApp them yourself: early on, that is what moves the first loads." />
     <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
       <Link href="/admin/match" className={`rounded-full border px-3 py-1 ${all ? "" : "border-primary bg-signal-soft font-semibold"}`}>No bids yet</Link>
-      <Link href="/admin/match?all=1" className={`rounded-full border px-3 py-1 ${all ? "border-primary bg-signal-soft font-semibold" : ""}`}>All open loads ({rows.length})</Link>
+      <Link href="/admin/match?all=1" className={`rounded-full border px-3 py-1 ${all ? "border-primary bg-signal-soft font-semibold" : ""}`}>All open loads ({openCount ?? rows.length})</Link>
       <span className="text-muted-foreground">{waiting} waiting · {carriers.length} verified carriers</span>
+      {(openCount ?? 0) > loads.length ? <span className="font-medium text-amber-700">Showing the {loads.length} earliest pickups of {openCount} open loads.</span> : null}
     </div>
     {shown.length ? <div className="space-y-4">{shown.map(({ load, urgency: level }) => {
       const shipper = people.get(load.shipper_id);

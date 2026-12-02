@@ -66,11 +66,11 @@ export async function GET(request: Request) {
   let waiting = 0;
   try {
     if (process.env.VEMI_OPS_EMAIL) {
-      const { data: open } = await admin.from("loads").select("id, ref, origin_id, destination_id, truck_type, weight_tonnes, border_crossings, pickup_date, price, instant_book, part_load, created_at, status").eq("status", "open").limit(300);
+      const { data: open } = await admin.from("loads").select("id, ref, origin_id, destination_id, truck_type, weight_tonnes, border_crossings, pickup_date, price, instant_book, part_load, created_at, status").eq("status", "open").order("pickup_date").limit(1000);
       const loads = (open ?? []) as MatchLoad[];
       if (loads.length) {
         const [{ data: bids }, { data: placeRows }] = await Promise.all([
-          admin.from("bids").select("load_id").in("load_id", loads.map((l) => l.id)),
+          admin.from("bids").select("load_id, loads!inner(status)").eq("loads.status", "open").eq("status", "pending").limit(10000),
           admin.from("places").select("id, name, country, lat, lng"),
         ]);
         const bidCount = new Map<string, number>();
