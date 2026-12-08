@@ -6,6 +6,7 @@ import { driverText } from "@/lib/driver-i18n";
 import { DOCUMENT_KINDS } from "@/lib/trips";
 import { formatDate, formatKes } from "@/lib/utils";
 import { errorDigest, markRan, reportError } from "@/lib/ops";
+import { deskOrder, urgency, waitingLine, type MatchLoad } from "@/lib/match";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,33 @@ export async function GET(request: Request) {
   } catch (digestError) {
     await reportError("cron-daily-digest", digestError);
   }
-  await markRan("cron_daily", { pickup_reminders: jobs.pickup_reminders.length, errors });
+  // Loads nobody has bid on: one morning list for you to phone carriers about. Nothing is sent when all have bids.
+  let waiting = 0;
+  try {
+    if (process.env.VEMI_OPS_EMAIL) {
+      const { data: open } = await admin.from("loads").select("id, ref, origin_id, destination_id, truck_type, weight_tonnes, border_crossings, pickup_date, price, instant_book, part_load, created_at, status").eq("status", "open").order("pickup_date").limit(1000);
+      const loads = (open ?? []) as MatchLoad[];
+      if (loads.length) {
+        const [{ data: bids }, { data: placeRows }] = await Promise.all([
+          admin.from("bids").select("load_id, loads!inner(status)").eq("loads.status", "open").eq("status", "pending").limit(10000),
+          admin.from("places").select("id, name, country, lat, lng"),
+        ]);
+        const bidCount = new Map<string, number>();
+        for (const b of bids ?? []) bidCount.set(b.load_id, (bidCount.get(b.load_id) ?? 0) + 1);
+        const places = new Map((placeRows ?? []).map((p) => [p.id as string, p as { name: string; country: string; lat: number; lng: number }]));
+        const rows = deskOrder(loads.map((load) => ({ load, urgency: urgency(load, bidCount.get(load.id) ?? 0) }))).filter((r) => r.urgency === "urgent" || r.urgency === "waiting");
+        waiting = rows.length;
+        if (rows.length) {
+          const day = new Date().toISOString().slice(0, 10);
+          const text = `${rows.length} load${rows.length === 1 ? " has" : "s have"} no bids yet. Open the match desk to phone or WhatsApp the truck owners who fit.\n\n${rows.map((r) => waitingLine(r.load, places, r.urgency!)).join("\n")}`;
+          await sendEmail(process.env.VEMI_OPS_EMAIL, `Vemi: ${rows.length} load${rows.length === 1 ? "" : "s"} waiting for a carrier`, text, "/admin/match", `waiting-loads-${day}`);
+        }
+      }
+    }
+  } catch (waitingError) {
+    await reportError("cron-daily-waiting", waitingError);
+  }
+  await markRan("cron_daily", { pickup_reminders: jobs.pickup_reminders.length, errors, waiting });
 
-  return NextResponse.json({ errors, papers_reminders: due.length, auto_confirmed: jobs.auto_confirmed, expired_loads: jobs.expired_loads, pickup_reminders: jobs.pickup_reminders.length, expiring_documents: jobs.expiring_documents.length, overdue_invoices: jobs.overdue_invoices.length });
+  return NextResponse.json({ errors, waiting_loads: waiting, papers_reminders: due.length, auto_confirmed: jobs.auto_confirmed, expired_loads: jobs.expired_loads, pickup_reminders: jobs.pickup_reminders.length, expiring_documents: jobs.expiring_documents.length, overdue_invoices: jobs.overdue_invoices.length });
 }

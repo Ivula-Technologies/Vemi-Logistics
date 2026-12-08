@@ -2,11 +2,11 @@
 
 Vemi is an "Uber for trucks" for East Africa. Businesses that need goods moved post a load. Verified truck owners bid on it or book it at the guide price. The shipper pays by M-Pesa, card or bank, and follows the truck on a map. The carrier is paid to M-Pesa once delivery is confirmed.
 
-This guide explains how Vemi is built and why, in plain language, for one engineer running it alone. Each part says whether it is **live on main** (merged) or **pending in PR #6** (waiting on your "merge").
+This guide explains how Vemi is built and why, in plain language, for one engineer running it alone. Everything described here is live on `main` unless it says otherwise.
 
-Status on 2026-11-18:
-- `main` is at `90b2743` (PR #5).
-- [PR #6](https://github.com/Ivula-Technologies/Vemi-Logistics/pull/6) is open. It adds the two portals and the operations work in this guide.
+Status on 2026-12-02:
+- PR #6 (two portals and the operations work) was merged on 2026-11-29.
+- The match desk (section 6) is in the PR that adds it; it needs no new SQL.
 - The live site, `vemi-logistics.vercel.app`, shows "Vemi is getting ready" until the Supabase keys are set on Vercel (GO-LIVE-ON-VERCEL.md, Part A).
 
 ---
@@ -85,7 +85,7 @@ This shape is a **modular monolith**: one codebase and one deploy, split into ti
 | Look | Light, "LOGISTICS" wordmark | Orange sign-in, night-blue header, "PARTNER" wordmark |
 | Language | English | English or Kiswahili (`vemi_lang` cookie) |
 | Installable app | `/manifest.webmanifest`, Android `com.ivulatechnologies.vemi` | `/partners/manifest.webmanifest`, Android `com.ivulatechnologies.vemi.partner` |
-| Status | Live on main | **Pending, PR #6** |
+| Status | Live on main | Live on main |
 
 Both portals share one database and one set of accounts. The role on the profile (`shipper`, `carrier` or `admin`) decides which screens a person sees. A cookie, `vemi_portal`, remembers the last front door so "please sign in" and sign-out land people in the right place. See `src/lib/portal.ts`.
 
@@ -101,7 +101,7 @@ Drivers have no account. Each trip has a secret link (`/d/<token>`), sent by SMS
 2. `20261025120000_uber_features.sql`: wallet, promos, business accounts and more
 3. `20261028090000_border_papers.sql`: border papers
 4. `20261028120000_part_loads.sql`: shared trucks
-5. `20261118090000_ops.sql`: **pending, PR #6**
+5. `20261118090000_ops.sql`
 
 The main groups:
 
@@ -113,7 +113,7 @@ The main groups:
 | Trips | `trips`, `trip_events`, `trip_locations`, `trip_documents`, `trip_charges`, `messages`, `ratings`, `voice_calls` | One trip per booked load. `trip_events` is the timeline. |
 | Money | `payments`, `payouts`, `refunds`, `wallet_entries`, `promo_codes`, `promo_redemptions`, `referral_rewards`, `platform_settings` | Amounts are whole shillings (integers), never floats |
 | Sign-in extras | `login_codes`, `push_subscriptions` | |
-| Operations (PR #6) | `app_events`, `app_status`, `rate_limits` | Server-only: row-level security on, no policies |
+| Operations | `app_events`, `app_status`, `rate_limits` | Server-only: row-level security on, no policies |
 
 **Trip status, in order:** `awaiting_payment` → `scheduled` → `to_pickup` → `loaded` → `in_transit` (→ `at_border`) → `delivered` → `completed`. A trip can also be `disputed` or `cancelled`. Only database functions move a trip along. The app never writes `status` directly.
 
@@ -128,7 +128,7 @@ The main groups:
 - **The service role key** (`SUPABASE_SECRET_KEY`) is only used on the server, in webhooks, cron jobs and driver links. It never reaches a browser.
 - **Webhooks and crons prove who they are.** The M-Pesa callback carries a secret token, compared in constant time. Cron calls carry `Authorization: Bearer CRON_SECRET`, which Vercel cron sends by itself.
 - **Driver links** are long random tokens. Only that trip's driver actions are possible through them.
-- **Rate limits (PR #6).** See section 9.
+- **Rate limits.** See section 9.
 
 ---
 
@@ -142,6 +142,14 @@ The main groups:
 6. **Drive.** The driver taps each step. Location pings every minute while the page is open. Border papers ride along. The shipper can share a tracking link (`/t/...`).
 7. **Deliver.** The driver uses the delivery code and photo. The shipper confirms, or the daily job confirms it automatically after the waiting time.
 8. **Pay the carrier.** A payout is queued for the trip price minus commission (10%, or 5% for founding carriers). You pay it by bulk M-Pesa file from Admin → Payouts, or by B2C if it is switched on.
+
+---
+
+### The match desk: moving loads by hand while the marketplace is small
+
+The automatic alerts (above) only reach carriers who are signed up and watching their phone. In the first weeks that is not enough, so `/admin/match` lists every open load with no bids, urgent ones first (pickup within a day), and under each the verified carriers who fit: right truck type, enough capacity, papers for the border. A free truck near the pickup ranks first, then a carrier based in the pickup town, then rating. Each has a call button and a one-tap WhatsApp message in English and Kiswahili with the load link. "Copy group post" gives a post for truck-owner WhatsApp and Facebook groups. It links to `/partners/loads`, a public page of open loads (route, truck, date and price only, never the shipper; loads in a favourites-first window are left out; cached 5 minutes) that turns group readers into partner sign-ups.
+
+You also get an email for every new load, and a morning email (daily cron) listing loads still without bids. The ranking is pure code in `src/lib/match.ts`, tested in `src/lib/__tests__/match.test.ts`. No new tables: it reads what the admin role can already see.
 
 ---
 
@@ -168,14 +176,14 @@ There are no queues or worker servers. There are two jobs, both safe to run twic
 
 | Job | Schedule | What it does |
 |---|---|---|
-| `/api/cron/daily` | 03:00 UTC (06:00 Nairobi) by **Vercel cron** (`vercel.json`) | Confirms deliveries nobody answered (queuing payouts), expires stale loads, sends pickup reminders (carrier and driver), document-expiry reminders, overdue-invoice reminders and missing-border-paper reminders. **PR #6** adds the error digest email, error-log housekeeping and "last ran". |
-| `/api/cron/frequent` | Every 15 minutes, from **cron-job.org** (Vercel Hobby only allows daily crons) | Truck watch (no signal or stopped too long: alerts ops and the carrier). Announces loads once the favourites-first window closes. **PR #6** adds "last ran". |
+| `/api/cron/daily` | 03:00 UTC (06:00 Nairobi) by **Vercel cron** (`vercel.json`) | Confirms deliveries nobody answered (queuing payouts), expires stale loads, sends pickup reminders (carrier and driver), document-expiry reminders, overdue-invoice reminders and missing-border-paper reminders. Also emails the day's error digest and the list of loads still without bids, prunes old logs and records "last ran". |
+| `/api/cron/frequent` | Every 15 minutes, from **cron-job.org** (Vercel Hobby only allows daily crons) | Truck watch (no signal or stopped too long: alerts ops and the carrier). Announces loads once the favourites-first window closes. Records "last ran". |
 
 Most of the work is a single database function (`run_daily_jobs`, `run_watch_jobs`), so the job is one round trip and the rules live with the data.
 
 ---
 
-## 9. Rate limiting (pending in PR #6)
+## 9. Rate limiting
 
 Vercel runs many short-lived copies of the app, so a counter kept in memory would reset all the time. Vemi's limits are counted in Postgres instead (`hit_rate_limit`, one row per key, locked while it counts). That holds across every copy.
 
@@ -201,7 +209,7 @@ If the database can't be reached, the limiter lets the request through. A broken
 - `/api/health` checks that every required setting exists and the database answers. It returns 503 if not, and only ever shows names, never values.
 - Safaricom retries failed callbacks. Vercel keeps function logs.
 
-**Pending in PR #6:**
+**Also live (since PR #6):**
 - **Error log in the database.** `reportError()` in `src/lib/ops.ts` writes server errors to `app_events` as well as the Vercel log. It is wired into the M-Pesa callback, STK push, B2C results, PayPal capture and both crons. It is capped at 30 a minute per server copy so an error storm can't flood the database, and it never throws.
 - **Daily error email.** On days with errors, the daily cron emails `VEMI_OPS_EMAIL` a digest grouped by where and what, top 10 first. Clean days send nothing. Rows older than 30 days are deleted.
 - **Cron watch.** `/api/health` now shows `dailyCron` (`ok`, `late` or `never`) and turns red if it hasn't run for 26 hours. It also shows `watchCron` (information only) and `errorsLastDay`.
@@ -211,7 +219,7 @@ If the database can't be reached, the limiter lets the request through. A broken
 
 ---
 
-## 11. Backups and restore (pending in PR #6)
+## 11. Backups and restore
 
 Supabase's free plan has no backups you can download, and database backups never include stored files. `.github/workflows/backup.yml` covers both:
 
@@ -264,7 +272,7 @@ Then upload the folders under `DAY/storage/<bucket>/` back into buckets of the s
 
 ---
 
-## 14. Live vs pending, at a glance
+## 14. What is live, at a glance
 
 | Part | Status |
 |---|---|
@@ -272,15 +280,16 @@ Then upload the folders under `DAY/storage/<bucket>/` back into buckets of the s
 | M-Pesa STK, PayPal, wallet, bank transfer, payouts (bulk file + optional B2C) | Live on main |
 | Border papers, part loads, return loads, Kiswahili for carriers | Live on main |
 | Health check, idempotent M-Pesa callbacks, per-trip prompt limit | Live on main |
-| Two portals (Vemi and Vemi Partner) and the second Android app | **Pending, PR #6** |
-| Google sign-up keeps the portal's account type | **Pending, PR #6** |
-| Error log + daily error email | **Pending, PR #6** |
-| Cron watch in `/api/health` | **Pending, PR #6** |
-| Rate limits on sign-in, sign-up, quote API and driver links | **Pending, PR #6** |
-| Weekly encrypted backup (database + files) | **Pending, PR #6** |
+| Two portals (Vemi and Vemi Partner) and the second Android app | Live on main |
+| Google sign-up keeps the portal's account type | Live on main |
+| Error log + daily error email | Live on main |
+| Cron watch in `/api/health` | Live on main |
+| Rate limits on sign-in, sign-up, quote API and driver links | Live on main |
+| Weekly encrypted backup (database + files) | Live on main |
+| Match desk, new-load email, morning list of loads without bids | In the match desk PR (no SQL) |
 
-**After you merge PR #6:**
-1. Run `20261118090000_ops.sql` in Supabase. The all-in-one SQL for a new project already includes it.
+**Once the site is live:**
+1. The all-in-one SQL for a new project already includes every migration.
 2. Make sure `VEMI_OPS_EMAIL` is set.
 3. Open `/api/cron/daily` once, or wait for 06:00 Nairobi, so `dailyCron` turns `ok`.
 4. Add the four backup secrets and run **Weekly backup** once.
